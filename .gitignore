@@ -1,0 +1,14 @@
+# .NET
+Bookstore.API/bin/
+Bookstore.API/obj/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.vs/
+.vscode/
+*.user
+IS 413 Mission 11 Instructions.pdf
+Bookstore.sqlite
