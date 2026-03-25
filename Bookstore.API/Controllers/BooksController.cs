@@ -15,14 +15,21 @@ namespace Bookstore.API.Controllers
             _context = context;
         }
 
-        // GET: api/Books?pageSize=5&pageNum=1&sortBy=title
+        // GET: api/Books?pageSize=5&pageNum=1&sortBy=title&category=Biography
         [HttpGet]
         public IActionResult GetBooks(
             int pageSize = 5,
             int pageNum = 1,
-            string sortBy = "")
+            string sortBy = "",
+            string category = "")
         {
             var query = _context.Books.AsQueryable();
+
+            // Filter by category if provided
+            if (!string.IsNullOrEmpty(category))
+            {
+                query = query.Where(b => b.Category == category);
+            }
 
             // Sort by title if requested, otherwise default to BookID
             if (sortBy.Equals("title", StringComparison.OrdinalIgnoreCase))
@@ -52,6 +59,19 @@ namespace Bookstore.API.Controllers
             };
 
             return Ok(result);
+        }
+
+        // GET: api/Books/categories - returns all unique categories
+        [HttpGet("categories")]
+        public IActionResult GetCategories()
+        {
+            var categories = _context.Books
+                .Select(b => b.Category)
+                .Distinct()
+                .OrderBy(c => c)
+                .ToList();
+
+            return Ok(categories);
         }
     }
 }
