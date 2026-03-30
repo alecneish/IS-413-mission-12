@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { Book } from '../types/Book';
 import { useCart } from '../context/CartContext';
+import { API_BASE_URL } from '../config/api';
+
+const API_BASE = API_BASE_URL;
 
 function BookList() {
   const [books, setBooks] = useState<Book[]>([]);
@@ -12,6 +15,7 @@ function BookList() {
   const [sortByTitle, setSortByTitle] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [apiError, setApiError] = useState('');
 
   const { addToCart, cartTotal, cartQuantity } = useCart();
   const navigate = useNavigate();
@@ -28,9 +32,16 @@ function BookList() {
   // Fetch categories on mount
   useEffect(() => {
     const fetchCategories = async () => {
-      const response = await fetch('http://localhost:5000/api/books/categories');
-      const data = await response.json();
-      setCategories(data);
+      try {
+        const response = await fetch(`${API_BASE}/api/books/categories`);
+        if (!response.ok) {
+          throw new Error(`Categories request failed (${response.status})`);
+        }
+        const data = await response.json();
+        setCategories(data);
+      } catch {
+        setApiError('Could not connect to backend API. Make sure Bookstore.API is running on port 5000.');
+      }
     };
     fetchCategories();
   }, []);
@@ -38,18 +49,26 @@ function BookList() {
   // Fetch books when filters change
   useEffect(() => {
     const fetchBooks = async () => {
-      const sortParam = sortByTitle ? '&sortBy=title' : '';
-      const categoryParam = selectedCategory
-        ? `&category=${encodeURIComponent(selectedCategory)}`
-        : '';
-      const response = await fetch(
-        `http://localhost:5000/api/books?pageSize=${pageSize}&pageNum=${pageNum}${sortParam}${categoryParam}`
-      );
-      const data = await response.json();
+      try {
+        const sortParam = sortByTitle ? '&sortBy=title' : '';
+        const categoryParam = selectedCategory
+          ? `&category=${encodeURIComponent(selectedCategory)}`
+          : '';
+        const response = await fetch(
+          `${API_BASE}/api/books?pageSize=${pageSize}&pageNum=${pageNum}${sortParam}${categoryParam}`
+        );
+        if (!response.ok) {
+          throw new Error(`Books request failed (${response.status})`);
+        }
+        const data = await response.json();
 
-      setBooks(data.books);
-      setTotalPages(data.totalPages);
-      setTotalBooks(data.totalBooks);
+        setBooks(data.books ?? []);
+        setTotalPages(data.totalPages ?? 1);
+        setTotalBooks(data.totalBooks ?? 0);
+        setApiError('');
+      } catch {
+        setApiError('Could not load books. Verify backend is running at http://localhost:5000.');
+      }
     };
     fetchBooks();
 
@@ -82,7 +101,13 @@ function BookList() {
 
   return (
     <div className="container mt-4">
-      <h1 className="text-center mb-4">Online Bookstore</h1>
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h1 className="mb-0">Online Bookstore</h1>
+        <Link to="/adminbooks" className="btn btn-outline-secondary">
+          Manage Books
+        </Link>
+      </div>
+      {apiError && <div className="alert alert-danger">{apiError}</div>}
 
       {/* Bootstrap Grid layout */}
       <div className="row">

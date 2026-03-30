@@ -15,6 +15,83 @@ namespace Bookstore.API.Controllers
             _context = context;
         }
 
+        // GET: api/Books/5
+        [HttpGet("{id}")]
+        public IActionResult GetBookById(int id)
+        {
+            var book = _context.Books.Find(id);
+
+            if (book == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(book);
+        }
+
+        // POST: api/Books
+        [HttpPost]
+        public IActionResult AddBook([FromBody] Book newBook)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            _context.Books.Add(newBook);
+            _context.SaveChanges();
+
+            return CreatedAtAction(nameof(GetBookById), new { id = newBook.BookID }, newBook);
+        }
+
+        // PUT: api/Books/5
+        [HttpPut("{id}")]
+        public IActionResult UpdateBook(int id, [FromBody] Book updatedBook)
+        {
+            if (id != updatedBook.BookID)
+            {
+                return BadRequest("Book ID in URL must match request body.");
+            }
+
+            var existingBook = _context.Books.Find(id);
+
+            if (existingBook == null)
+            {
+                return NotFound();
+            }
+
+            existingBook.Title = updatedBook.Title;
+            existingBook.Author = updatedBook.Author;
+            existingBook.Publisher = updatedBook.Publisher;
+            existingBook.ISBN = updatedBook.ISBN;
+            existingBook.Classification = updatedBook.Classification;
+            existingBook.Category = updatedBook.Category;
+            existingBook.PageCount = updatedBook.PageCount;
+            existingBook.Price = updatedBook.Price;
+            
+            _context.SaveChanges();
+            
+            return NoContent();
+        }
+
+        // DELETE: api/Books/5
+        [HttpDelete("{id}")]
+        public IActionResult DeleteBook(int id)
+        {
+            var book = _context.Books.Find(id);
+
+            if (book == null)
+            {
+                return NotFound();
+            }
+
+            _context.Books.Remove(book);
+            _context.SaveChanges();
+
+            return NoContent();
+
+        }
+
         // GET: api/Books?pageSize=5&pageNum=1&sortBy=title&category=Biography
         [HttpGet]
         public IActionResult GetBooks(
